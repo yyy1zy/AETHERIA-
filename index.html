@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AETHERIA · 以太边境 | 3D 沙盒</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23091626'/%3E%3Cpath d='M32 8 54 46 32 38 10 46Z' fill='%2357e6ff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+  <div id="scene"></div>
+  <div id="vignette"></div>
+  <div id="damage-flash"></div>
+  <div id="grain"></div>
+
+  <!-- ============ 游戏 HUD ============ -->
+  <div id="hud" class="hidden">
+    <div id="crosshair"><i></i><i></i><i></i><i></i><span></span></div>
+    <div id="hitmarker"></div>
+    <div id="underwater-filter"></div>
+    <div id="cinema-bars"><i></i><i></i></div>
+    <div id="cinema-vignette"></div>
+    <div id="cinema-title"></div>
+    <div id="screen-shake"></div>
+      <div id="boss-bar" class="boss-bar hidden">
+        <div class="boss-name">黑色骑士 <small id="boss-phase">第一阶段</small></div>
+        <div class="boss-track"><div id="boss-fill"></div></div>
+        <div class="boss-hp" id="boss-hp">320 / 320</div>
+      </div>
+
+    <div class="hud-top-left">
+      <div class="brand-mini"><b>AETHERIA</b><span>以太边境</span></div>
+      <div class="stat-row"><span class="stat-label">生命</span><div class="bar"><div id="hp-fill" class="bar-fill hp"></div></div><span id="hp-text" class="stat-num">100</span></div>
+      <div class="stat-row"><span class="stat-label">体力</span><div class="bar"><div id="st-fill" class="bar-fill st"></div></div><span id="st-text" class="stat-num">100</span></div>
+      <div class="stat-row"><span class="stat-label">饱食</span><div class="bar"><div id="hunger-fill" class="bar-fill food"></div></div><span id="hunger-text" class="stat-num">100</span></div>
+      <div class="stat-row" id="oxygen-row" style="display:none"><span class="stat-label">氧气</span><div class="bar"><div id="oxygen-fill" class="bar-fill oxy"></div></div><span id="oxygen-text" class="stat-num">100</span></div>
+      <div id="coords" class="coords">X 0 · Y 0 · Z 0</div>
+      <div id="mode-chip" class="mode-chip">生存模式 <small>N 切换</small></div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="compass"><div id="compass-strip"></div><div id="compass-needle"></div></div>
+      <div class="clock-row"><span id="clock-icon">☀</span><span id="clock-time">06:00</span><span id="clock-day">第 1 天</span><span id="weather-tag">晴朗</span></div>
+      <div class="time-track"><div id="time-fill"></div></div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="panel quest-panel">
+        <div class="panel-title"><span>◈</span> 当前目标 <small>Q</small></div>
+        <div id="dim-info" class="dim-info">翠绿原生界</div>
+        <div id="quest-list"></div>
+        <div class="quest-progress"><div id="quest-progress-fill"></div></div>
+      </div>
+      <div class="perf"><span id="fps">60</span> FPS <span class="sep">|</span> <span id="drawcalls">0</span> DC <span class="sep">|</span> <span id="physics-bodies">0</span> 刚体</div>
+      <div class="panel wave-panel hidden" id="wave-panel">
+        <div class="panel-title"><span>⚔</span> 波次挑战 <small id="wave-status">准备</small></div>
+        <div class="wave-row"><span>第 <b id="wave-num">1</b> 波</span><span>击杀 <b id="wave-kills">0</b></span></div>
+        <div class="wave-row"><span>剩余敌人 <b id="wave-left">0</b></span><span>得分 <b id="wave-score">0</b></span></div>
+        <div class="quest-progress"><div id="wave-progress-fill"></div></div>
+      </div>
+      <div id="wave-banner" class="wave-banner hidden"></div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="176" height="176"></canvas>
+        <div class="minimap-ring"></div>
+        <div class="minimap-label">区域地图 <span id="biome-label">草原</span></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-center">
+      <div id="interact-prompt" class="hidden"><kbd>E</kbd><span id="interact-text">采集</span></div>
+      <div id="hotbar"></div>
+      <div id="hotbar-hint">Tab 背包 · M 大地图 · G 传送门 · X 换武器 · 左键挖掘+攻击 · 右键放置/交互 · C 合成</div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div class="keys">
+        <div><kbd>WASD</kbd> 移动 <kbd>Shift</kbd> 冲刺 <kbd>Space</kbd> 跳跃</div>
+        <div><kbd>左键</kbd> 破坏/攻击 <kbd>右键</kbd> 放置/交互</div>
+        <div><kbd>Tab</kbd> 背包 <kbd>M</kbd> 大地图 <kbd>G</kbd> 传送门 <kbd>N</kbd> 模式 <kbd>C</kbd> 合成 <kbd>T</kbd> 时间 <kbd>R</kbd> 天气</div>
+      </div>
+    </div>
+
+    <div id="toasts"></div>
+    <div id="fade"></div>
+  </div>
+
+  <!-- ============ 加载页 ============ -->
+  <div id="loading" class="overlay">
+    <div class="loading-inner">
+      <div class="loader-orbit"><div></div><div></div><div></div></div>
+      <h1 class="game-title">AETHERIA</h1>
+      <p class="game-sub">以 太 边 境 · 程 序 化 沙 盒 世 界</p>
+      <div class="loading-bar"><div id="loading-fill"></div></div>
+      <div id="loading-text" class="loading-text">正在构筑世界…</div>
+    </div>
+  </div>
+
+  <!-- ============ 主菜单 ============ -->
+  <div id="menu" class="overlay hidden">
+    <div class="menu-bg-glow"></div>
+    <div class="menu-content">
+      <div class="menu-eyebrow">PROCEDURAL OPEN WORLD · v1.0</div>
+      <h1 class="menu-title">AETHERIA</h1>
+      <div class="menu-title-cn">以 太 边 境</div>
+      <p class="menu-desc">一个由代码实时生成的无尽世界。穿越森林与雪原，收集资源，建造你的据点，迎接每一个日出与星夜。</p>
+      <div class="menu-actions">
+        <button id="btn-play" class="btn primary"><span>▶</span> 进入世界</button>
+        <button id="btn-continue" class="btn"><span>⟳</span> 读取存档</button>
+        <button id="btn-guide" class="btn"><span>?</span> 操作指南</button>
+      </div>
+      <div class="menu-modes">
+        <div class="menu-modes-title">选择模式</div>
+        <div class="mode-cards">
+          <button class="mode-card selected" data-mode="survival"><b>生存</b><small>采集 · 建造 · 探索</small></button>
+          <button class="mode-card" data-mode="hardcore"><b>极限</b><small>一条命 · 死亡删档</small></button>
+          <button class="mode-card" data-mode="wave"><b>波次</b><small>连续刷怪 · 挑战计分</small></button>
+          <button class="mode-card" data-mode="sandbox"><b>沙盒</b><small>无限资源 · 物理实验</small></button>
+          <button class="mode-card" data-mode="story"><b>剧情</b><small>裂隙低语 · 黑色骑士</small></button>
+        </div>
+      </div>
+      <div class="menu-settings">
+        <label>画质 <select id="quality-select"><option value="high">高 · 影与辉光</option><option value="medium" selected>中 · 均衡</option><option value="low">低 · 流畅</option></select></label>
+        <label>世界种子 <input id="seed-input" type="text" value="" maxlength="24" placeholder="留空随机生成" /></label>
+        <button id="btn-random-seed" class="btn seed-btn" title="生成新种子">⟳ 随机</button>
+      </div>
+      <div class="menu-foot">建议在桌面浏览器游玩 · 点击画面后鼠标将被锁定</div>
+    </div>
+    <div class="menu-corner tl"></div><div class="menu-corner tr"></div><div class="menu-corner bl"></div><div class="menu-corner br"></div>
+  </div>
+
+  <!-- ============ 暂停 ============ -->
+  <div id="pause" class="overlay hidden">
+    <div class="dialog">
+      <div class="dialog-kicker">PAUSED</div>
+      <h2>已暂停</h2>
+      <div class="dialog-actions">
+        <button id="btn-resume" class="btn primary">继续游戏</button>
+        <button id="btn-save" class="btn">保存世界</button>
+        <button id="btn-load" class="btn">读取存档</button>
+        <button id="btn-restart" class="btn danger">返回主菜单</button>
+      </div>
+      <div class="dialog-note">世界会自动生成，存档仅保存你的建造、背包与位置。</div>
+    </div>
+  </div>
+
+  <!-- ============ 合成 ============ -->
+  <div id="craft" class="overlay hidden">
+    <div class="dialog wide">
+      <div class="dialog-kicker">CRAFTING</div>
+      <h2>制作台 <small>按 C 关闭</small></h2>
+      <div id="recipe-grid" class="recipe-grid"></div>
+      <div class="inv-summary" id="inv-summary"></div>
+      <button id="btn-craft-close" class="btn primary craft-close">关闭制作台</button>
+    </div>
+  </div>
+
+  <!-- ============ 背包 ============ -->
+  <div id="inventory" class="overlay hidden">
+    <div class="dialog wide inv-dialog">
+      <div class="dialog-kicker">INVENTORY</div>
+      <h2>背包 <small>Tab 关闭 · 点击物品装备到当前选中槽</small></h2>
+      <div class="inv-hotbar" id="inv-hotbar"></div>
+      <div id="inv-grid" class="inv-grid"></div>
+      <button id="btn-inv-close" class="btn primary">关闭背包</button>
+    </div>
+  </div>
+
+  <!-- ============ 村民交易 ============ -->
+  <div id="trade" class="overlay hidden">
+    <div class="dialog wide trade-dialog">
+      <div class="dialog-kicker">VILLAGER TRADE</div>
+      <h2 id="trade-title">村民 <small>按 Esc 关闭</small></h2>
+      <p id="trade-intro" class="trade-intro"></p>
+      <div id="trade-list" class="trade-list"></div>
+      <button id="btn-trade-close" class="btn primary">离开</button>
+    </div>
+  </div>
+
+  <!-- ============ 大地图 ============ -->
+  <div id="worldmap" class="overlay hidden">
+    <div class="dialog wide map-dialog">
+      <div class="dialog-kicker">WORLD MAP</div>
+      <h2>大地图 <small>M 或 Esc 关闭</small></h2>
+      <canvas id="worldmap-canvas" width="720" height="560"></canvas>
+      <div id="map-legend" class="map-legend"></div>
+      <button id="btn-map-close" class="btn primary">关闭地图</button>
+    </div>
+  </div>
+
+  <!-- ============ 剧情对话 ============ -->
+  <div id="story-dialog" class="story-dialog hidden">
+    <div class="story-speaker" id="story-speaker">???</div>
+    <div class="story-text" id="story-text"></div>
+    <div class="story-next">点击继续 <span>▸</span></div>
+  </div>
+  <div id="story-vision" class="story-vision hidden"></div>
+
+  <!-- ============ 结局 ============ -->
+  <div id="ending" class="overlay hidden">
+    <div class="dialog ending-dialog">
+      <div class="dialog-kicker">THE END</div>
+      <h2>裂隙尽头</h2>
+      <p id="ending-text"></p>
+      <div id="ending-stats" class="ending-stats"></div>
+      <button id="btn-ending-continue" class="btn primary">继续自由探索</button>
+    </div>
+  </div>
+
+  <!-- ============ 死亡/结算 ============ -->
+  <div id="death" class="overlay hidden">
+    <div class="dialog">
+      <div class="dialog-kicker">GAME OVER</div>
+      <h2 id="death-title">你倒下了</h2>
+      <p id="death-note" style="color:var(--dim);font-size:12px;line-height:2;margin:10px 0 18px"></p>
+      <div id="death-stats" style="color:var(--gold);font-size:12px;line-height:2;margin-bottom:18px"></div>
+      <button id="btn-death-menu" class="btn primary">返回主菜单</button>
+    </div>
+  </div>
+
+  <!-- ============ 传送门盲盒 ============ -->
+  <div id="portal" class="overlay hidden">
+    <div class="portal-wrap">
+      <div id="portal-ring" class="portal-ring">
+        <div class="portal-core"></div>
+        <div class="portal-spark s1"></div><div class="portal-spark s2"></div><div class="portal-spark s3"></div>
+      </div>
+      <div id="portal-status" class="portal-status">裂隙正在开启…</div>
+      <div id="portal-reveal" class="portal-reveal hidden">
+        <div class="dialog-kicker">DIMENSION DISCOVERED</div>
+        <h2 id="portal-name"></h2>
+        <p id="portal-desc"></p>
+        <div id="portal-quest" class="portal-quest"></div>
+        <button id="btn-portal-enter" class="btn primary">踏入裂隙</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 指南 ============ -->
+  <div id="guide" class="overlay hidden">
+    <div class="dialog wide">
+      <div class="dialog-kicker">FIELD MANUAL</div>
+      <h2>探索指南</h2>
+      <div class="guide-grid">
+        <div><h3>移动</h3><p><kbd>W A S D</kbd> 行走 / 游泳<br><kbd>Shift</kbd> 冲刺（消耗体力）<br><kbd>Space</kbd> 跳跃 / 飞行上升 / 水中上浮<br><kbd>Ctrl</kbd> 飞行下降 / 水中下潜<br><kbd>F</kbd> 切换飞行模式<br>潜水时氧气耗尽会扣血，浮出水面即可恢复</p></div>
+        <div><h3>武器与交互</h3><p><kbd>Tab</kbd> 打开背包，点击物品装备到槽位<br><kbd>X</kbd> 循环切换武器<br><kbd>左键</kbd> 攻击 / 射箭 / 挖掘 / 采集<br><kbd>右键</kbd> 放置方块 / 动物喂食 / 吃肉<br>物理木箱可推动堆叠，战利品会真实弹落<br><kbd>1-9</kbd> <kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd> 或滚轮选 12 格</p></div>
+        <div><h3>村庄 · 遗迹 · 祭坛</h3><p>村庄随机刷新在出生岛，七间小屋、六名村民：<br>学者卖 <b>遗迹之书</b> 与 <b>召唤之书</b>；制图师卖 <b>遗迹地图</b>。<br>房子门可右键开合，屋内箱子右键搜刮物资（每屋一次）。<br>四处遗迹随机散布岛外，藏有四件遗物。<br>集齐四遗物 + 召唤之书，在祭坛右键召唤黑色骑士。<br><kbd>M</kbd> 打开大地图（无地图也能看村庄与祭坛）</p></div>
+        <div><h3>模式与系统</h3><p>菜单可选生存 / 极限 / 波次 / 沙盒 / 剧情<br>极限：一条命，死亡删档<br>波次：连续刷怪，逐波计分<br>沙盒：无限资源、物理木箱、冲击棒<br><kbd>G</kbd> 传送门 <kbd>C</kbd> 合成 <kbd>Tab</kbd> 背包<br><kbd>M</kbd> 大地图 <kbd>N</kbd> 生存/创造 <kbd>F</kbd> 飞行 <kbd>Esc</kbd> 暂停</p></div>
+        <div><h3>从零开始</h3><p>开局背包为空。<kbd>徒手</kbd> 撸树得木头、挖地表泥土。<br>地表下 3 米为石头层，需 <b>镐</b> 才能挖：木镐→石镐→铁镐→钻石镐。<br>制作链：木镐挖石 → 石镐挖铁 → 铁镐挖金/钻。剑伤害：钻石 32 最高。<br><b>矿洞</b>是下沉的坑洞，有巨型/中型/小型，矿物嵌在洞壁（石头70%/铁20%/金20%/钻5%）。<br>用 <kbd>12 块钻石块</kbd> 搭 4×4 门框进下界。<br>肉类右键恢复饱食；入水按 Space 上浮、Ctrl 下潜。</p></div>
+      </div>
+      <button id="btn-guide-close" class="btn primary">明白了</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/physics/cannon-es.js"></script>
+<script src="vendor/postprocessing/EffectComposer.js"></script>
+<script src="vendor/postprocessing/RenderPass.js"></script>
+<script src="vendor/postprocessing/ShaderPass.js"></script>
+<script src="vendor/shaders/CopyShader.js"></script>
+<script src="vendor/shaders/LuminosityHighPassShader.js"></script>
+<script src="vendor/postprocessing/UnrealBloomPass.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
